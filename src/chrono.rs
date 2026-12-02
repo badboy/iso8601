@@ -65,8 +65,16 @@ mod test_date {
 impl TryFrom<crate::Time> for chrono::NaiveTime {
     type Error = ();
     fn try_from(iso: crate::Time) -> Result<Self, Self::Error> {
-        chrono::NaiveTime::from_hms_milli_opt(iso.hour, iso.minute, iso.second, iso.millisecond)
-            .ok_or(())
+        // This parser accepts a leap second (`second == 60`, e.g. "23:59:60"),
+        // but chrono represents a leap second as `second == 59` with the
+        // millisecond part in the 1000..=1999 range. Translate accordingly so
+        // that valid leap-second times convert instead of silently failing.
+        let (second, millisecond) = if iso.second == 60 {
+            (59, iso.millisecond + 1000)
+        } else {
+            (iso.second, iso.millisecond)
+        };
+        chrono::NaiveTime::from_hms_milli_opt(iso.hour, iso.minute, second, millisecond).ok_or(())
     }
 }
 
@@ -171,6 +179,35 @@ mod test_datetime {
         assert_eq!(datetime.minute(), 40);
         assert_eq!(datetime.second(), 00);
         assert_eq!(datetime.offset().fix().local_minus_utc(), 4980);
+    }
+
+    #[test]
+    fn naivetime_from_leap_second() {
+        use chrono::Timelike;
+        // The parser accepts leap seconds (e.g. "23:59:60"); the conversion
+        // must not silently fail on them.
+        let iso = crate::time("23:59:60").unwrap();
+        let naive = chrono::NaiveTime::try_from(iso).unwrap();
+        assert_eq!(naive.hour(), 23);
+        assert_eq!(naive.minute(), 59);
+        // chrono encodes a leap second as second 59 with nanosecond >= 1e9.
+        assert_eq!(naive.second(), 59);
+        assert_eq!(naive.nanosecond(), 1_000_000_000);
+
+        // Fractional leap second ("23:59:60.500") stays inside the leap range.
+        let iso = crate::time("23:59:60.500").unwrap();
+        let naive = chrono::NaiveTime::try_from(iso).unwrap();
+        assert_eq!(naive.nanosecond(), 1_500_000_000);
+    }
+
+    #[test]
+    fn datetime_from_leap_second() {
+        use chrono::Timelike;
+        // The 2016-12-31 leap second, which the parser accepts.
+        let iso = crate::datetime("2016-12-31T23:59:60Z").unwrap();
+        let datetime = chrono::DateTime::try_from(iso).unwrap();
+        assert_eq!(datetime.second(), 59);
+        assert_eq!(datetime.nanosecond(), 1_000_000_000);
     }
 
     #[test]
