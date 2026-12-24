@@ -13,7 +13,11 @@ impl TryFrom<crate::Date> for chrono::NaiveDate {
                 chrono::NaiveDate::from_ymd_opt(year, month, day)
             }
 
-            crate::Date::Week { year, ww, d } => chrono::Weekday::from_u32(d)
+            // ISO 8601 numbers the days of the week 1 (Monday) to 7 (Sunday),
+            // while `chrono::Weekday::from_u32` counts from 0 (Monday).
+            crate::Date::Week { year, ww, d } => d
+                .checked_sub(1)
+                .and_then(chrono::Weekday::from_u32)
                 .and_then(|d| chrono::NaiveDate::from_isoywd_opt(year, ww, d)),
 
             crate::Date::Ordinal { year, ddd } => chrono::NaiveDate::from_yo_opt(year, ddd),
@@ -45,11 +49,26 @@ mod test_date {
 
     #[test]
     fn naivedate_from_ywd() {
-        let iso = crate::date("2023-W06-2").unwrap();
+        let iso = crate::date("2023-W06-3").unwrap();
         let naive = chrono::NaiveDate::try_from(iso).unwrap();
         assert_eq!(naive.year(), 2023);
         assert_eq!(naive.month(), 2);
         assert_eq!(naive.day(), 8);
+    }
+
+    #[test]
+    fn naivedate_from_ywd_monday_and_sunday() {
+        // ISO 8601 week days run from 1 (Monday) to 7 (Sunday).
+        let monday = chrono::NaiveDate::try_from(crate::date("2023-W06-1").unwrap()).unwrap();
+        assert_eq!(monday, chrono::NaiveDate::from_ymd_opt(2023, 2, 6).unwrap());
+        assert_eq!(monday.weekday(), chrono::Weekday::Mon);
+
+        let sunday = chrono::NaiveDate::try_from(crate::date("2023-W06-7").unwrap()).unwrap();
+        assert_eq!(
+            sunday,
+            chrono::NaiveDate::from_ymd_opt(2023, 2, 12).unwrap()
+        );
+        assert_eq!(sunday.weekday(), chrono::Weekday::Sun);
     }
 
     #[test]
@@ -161,7 +180,7 @@ mod test_datetime {
 
     #[test]
     fn datetime_from_iso_ywd() {
-        let iso = crate::datetime("2023-W06-2T23:40:00+01:23").unwrap();
+        let iso = crate::datetime("2023-W06-3T23:40:00+01:23").unwrap();
         let datetime = chrono::DateTime::try_from(iso).unwrap();
 
         assert_eq!(datetime.year(), 2023);
