@@ -2,7 +2,9 @@
 
 <!-- next-header -->
 
-## [Unreleased](https://github.com/badboy/iso8601/compare/v0.6.7...main) - ReleaseDate
+## [Unreleased](https://github.com/badboy/iso8601/compare/v0.6.8...main) - ReleaseDate
+
+## [0.6.8](https://github.com/badboy/iso8601/compare/v0.6.7...v0.6.8) - 2026-12-25
 
 ## [0.6.7](https://github.com/badboy/iso8601/compare/v0.6.6...v0.6.7) - 2026-12-25
 
