@@ -100,8 +100,11 @@ impl From<Duration> for ::core::time::Duration {
                     + u64::from(day) * 86_400
                     + u64::from(hour) * 3600
                     + u64::from(minute) * 60
-                    + u64::from(second);
-                let nanos = millisecond * 1_000_000;
+                    + u64::from(second)
+                    + u64::from(millisecond / 1000);
+                // `millisecond` is a public `u32` field, so don't assume it is < 1000
+                // and don't multiply in `u32`, which would overflow.
+                let nanos = (millisecond % 1000) * 1_000_000;
                 Self::new(secs, nanos)
             }
             Duration::Weeks(week) => {
