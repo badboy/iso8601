@@ -1212,6 +1212,27 @@ fn test_duration_ymdhms() {
 }
 
 #[test]
+fn test_duration_large_milliseconds_to_std() {
+    use core::time::Duration as StdDuration;
+
+    // `millisecond` is a public `u32` field; values >= 4295 used to overflow
+    // the `u32` nanosecond computation when converting.
+    let dur = Duration::YMDHMS {
+        year: 0,
+        month: 0,
+        day: 0,
+        hour: 0,
+        minute: 0,
+        second: 1,
+        millisecond: u32::MAX,
+    };
+    assert_eq!(
+        StdDuration::from(dur),
+        StdDuration::new(1, 0) + StdDuration::from_millis(u64::from(u32::MAX))
+    );
+}
+
+#[test]
 fn test_duration_weeks() {
     use core::time::Duration as StdDuration;
 
