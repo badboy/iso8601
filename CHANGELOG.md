@@ -6,10 +6,13 @@
 * fix overflow panic converting a `Duration` with a large `millisecond` value into `core::time::Duration`
 
 ## [0.6.9](https://github.com/badboy/iso8601/compare/v0.6.8...v0.6.9) - 2026-12-25
+* reject durations with an empty time designator, times past `24:00:00`, and time zone offsets of `+/-24:00`
 
 ## [0.6.8](https://github.com/badboy/iso8601/compare/v0.6.7...v0.6.8) - 2026-12-25
+* convert leap-second times to chrono instead of failing
 
 ## [0.6.7](https://github.com/badboy/iso8601/compare/v0.6.6...v0.6.7) - 2026-12-25
+* correctly convert ISO week dates to chrono
 
 ## [0.6.6](https://github.com/badboy/iso8601/compare/v0.6.5...v0.6.6) - 2026-09-10
 * return a parser error instead of panicking on out-of-range duration values
