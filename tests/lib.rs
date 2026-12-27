@@ -1409,6 +1409,20 @@ mod test_timezone_offset_variants {
             time("16:43:16+13:45")
         );
     }
+
+    // ISO 8601 prefers U+2212 MINUS SIGN for negative offsets (issue #38)
+    #[test]
+    fn unicode_minus_sign_offset() {
+        assert_eq!(
+            Ok(Time { hour: 16, minute: 43, second: 16, millisecond: 0, tz_offset_hours: -5, tz_offset_minutes: -30 }),
+            time("16:43:16\u{2212}05:30")
+        );
+        assert_eq!(
+            Ok(Time { hour: 16, minute: 43, second: 16, millisecond: 0, tz_offset_hours: -5, tz_offset_minutes: 0 }),
+            time("164316\u{2212}05")
+        );
+        assert_eq!(datetime("2015-06-26T16:43:16\u{2212}05:00"), datetime("2015-06-26T16:43:16-05:00"));
+    }
 }
 
 #[rustfmt::skip]
