@@ -3,6 +3,7 @@
 <!-- next-header -->
 
 ## [Unreleased](https://github.com/badboy/iso8601/compare/v0.6.10...main) - ReleaseDate
+* accept U+2212 MINUS SIGN in negative time zone offsets
 
 ## [0.6.10](https://github.com/badboy/iso8601/compare/v0.6.9...v0.6.10) - 2026-12-26
 * fix overflow panic converting a `Duration` with a large `millisecond` value into `core::time::Duration`

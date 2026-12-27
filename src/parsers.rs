@@ -230,9 +230,16 @@ pub fn parse_time(i: &[u8]) -> IResult<&[u8], Time> {
     .parse(i)
 }
 
+// ISO 8601-1:2019 §3.2.1 distinguishes minus from its ASCII fallback:
+// https://www.iso.org/standard/70907.html
+// RFC 3339 offsets use ASCII hyphen-minus: https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6
+fn timezone_sign(i: &[u8]) -> IResult<&[u8], i32> {
+    alt((sign, tag("\u{2212}").map(|_| -1))).parse(i)
+}
+
 fn timezone_hour(i: &[u8]) -> IResult<&[u8], (i32, i32)> {
     (
-        sign,
+        timezone_sign,
         cut((
             |i| n_digit_in_range(i, 2, 0..=23),
             opt(preceded(opt(tag(":")), time_minute)),
