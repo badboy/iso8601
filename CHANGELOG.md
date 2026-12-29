@@ -3,6 +3,7 @@
 <!-- next-header -->
 
 ## [Unreleased](https://github.com/badboy/iso8601/compare/v0.6.11...main) - ReleaseDate
+* convert end-of-day times (`24:00:00`) to midnight of the next day instead of failing
 
 ## [0.6.11](https://github.com/badboy/iso8601/compare/v0.6.10...v0.6.11) - 2026-12-27
 * accept U+2212 MINUS SIGN in negative time zone offsets

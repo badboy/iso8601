@@ -117,8 +117,18 @@ impl TryFrom<crate::DateTime> for chrono::DateTime<chrono::FixedOffset> {
         let offset_seconds = tz_offset_hours * 3600 + tz_offset_minutes * 60;
         let offset = chrono::FixedOffset::east_opt(offset_seconds).ok_or(())?;
 
-        let naive_time = chrono::NaiveTime::try_from(iso.time)?;
-        let naive_date_time = chrono::NaiveDate::try_from(iso.date)?.and_time(naive_time);
+        let mut date = chrono::NaiveDate::try_from(iso.date)?;
+        let mut time = iso.time;
+        // "24:00:00" marks the end of a day, which is the same instant as
+        // "00:00:00" on the following day. chrono has no hour 24, so roll
+        // over to the next day instead of failing.
+        if time.hour == 24 {
+            date = date.succ_opt().ok_or(())?;
+            time.hour = 0;
+        }
+
+        let naive_time = chrono::NaiveTime::try_from(time)?;
+        let naive_date_time = date.and_time(naive_time);
 
         offset
             .from_local_datetime(&naive_date_time)
@@ -227,6 +237,32 @@ mod test_datetime {
         let datetime = chrono::DateTime::try_from(iso).unwrap();
         assert_eq!(datetime.second(), 59);
         assert_eq!(datetime.nanosecond(), 1_000_000_000);
+    }
+
+    #[test]
+    fn datetime_from_end_of_day() {
+        use chrono::Timelike;
+        // "24:00:00" is the end of the day, i.e. midnight of the next day.
+        let iso = crate::datetime("2023-02-28T24:00:00+01:00").unwrap();
+        let datetime = chrono::DateTime::try_from(iso).unwrap();
+        assert_eq!(datetime.year(), 2023);
+        assert_eq!(datetime.month(), 3);
+        assert_eq!(datetime.day(), 1);
+        assert_eq!(datetime.hour(), 0);
+        assert_eq!(datetime.minute(), 0);
+        assert_eq!(datetime.second(), 0);
+        assert_eq!(datetime.offset().fix().local_minus_utc(), 3600);
+
+        // also across the end of a year
+        let iso = crate::datetime("2023-12-31T24:00Z").unwrap();
+        let naive = iso.into_naive().unwrap();
+        assert_eq!(
+            naive,
+            chrono::NaiveDate::from_ymd_opt(2024, 1, 1)
+                .unwrap()
+                .and_hms_opt(0, 0, 0)
+                .unwrap()
+        );
     }
 
     #[test]
