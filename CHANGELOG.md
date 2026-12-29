@@ -2,7 +2,9 @@
 
 <!-- next-header -->
 
-## [Unreleased](https://github.com/badboy/iso8601/compare/v0.6.11...main) - ReleaseDate
+## [Unreleased](https://github.com/badboy/iso8601/compare/v0.6.12...main) - ReleaseDate
+
+## [0.6.12](https://github.com/badboy/iso8601/compare/v0.6.11...v0.6.12) - 2026-12-29
 * convert end-of-day times (`24:00:00`) to midnight of the next day instead of failing
 
 ## [0.6.11](https://github.com/badboy/iso8601/compare/v0.6.10...v0.6.11) - 2026-12-27
