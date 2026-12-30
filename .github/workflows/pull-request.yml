@@ -1,0 +1,56 @@
+name: Pull request
+
+on: [pull_request]
+
+jobs:
+  check:
+    name: Check commit messages
+    runs-on: ubuntu-latest
+    outputs:
+      release_type: ${{ steps.bump_label.outputs.release_type }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install convco
+        run: |
+          curl -sSfL -o convco.tar.gz https://github.com/convco/convco/releases/download/v0.7.0/convco-v0.7.0-x86_64-unknown-linux-musl.tar.gz
+          echo "37a21cb2e88e418f35068db77b3255f88a153ddcea42395dc91004ee1460c2db  convco.tar.gz" | sha256sum -c
+          tar -xzf convco.tar.gz --wildcards -O '*/convco' > convco
+          chmod +x convco
+
+      - name: Validate commit messages
+        run: ./convco check ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+
+      - name: Determine release type
+        id: bump_label
+        run: |
+          RELEASE_TYPE="$(./convco version --bump --label ${{ github.event.pull_request.head.sha }})"
+          # Before 1.0, breaking changes bump the minor version.
+          if [ "${RELEASE_TYPE}" = "release" ]; then
+            RELEASE_TYPE="patch"
+          elif [ "${RELEASE_TYPE}" = "minor" ]; then
+            RELEASE_TYPE="major"
+          fi
+          echo "release_type=${RELEASE_TYPE}" >> "$GITHUB_OUTPUT"
+
+  semver:
+    name: cargo-semver-checks
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check semver compatibility
+        if: needs.check.outputs.release_type != 'major'
+        uses: obi1kenobi/cargo-semver-checks-action@v2.9
+        with:
+          release-type: ${{ needs.check.outputs.release_type }}
+
+      - name: Note intentional breaking change
+        if: needs.check.outputs.release_type == 'major'
+        run: |
+          echo "Semver check skipped for the breaking-change release." >> "$GITHUB_STEP_SUMMARY"
