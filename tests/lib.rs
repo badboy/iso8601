@@ -1499,3 +1499,32 @@ fn test_reject_invalid_hour_24_and_timezone_offset() {
     assert!(datetime("2015-06-26T24:00:01").is_err());
     assert!(datetime("2015-06-26T12:00:00+24:00").is_err());
 }
+
+#[rustfmt::skip]
+mod test_duration_datetime_format_zero_fields {
+    use super::*;
+
+    // In the alternative format a duration of one day is `P0000-00-01T00:00:00`,
+    // so the month and day fields can be zero, unlike in a calendar date.
+    #[test]
+    fn zero_month_and_day_are_accepted() {
+        assert_eq!(
+            Ok(Duration::YMDHMS { year: 0, month: 0, day: 1, hour: 0, minute: 0, second: 0, millisecond: 0 }),
+            duration("P0000-00-01T00:00:00")
+        );
+        assert_eq!(
+            Ok(Duration::YMDHMS { year: 1, month: 0, day: 0, hour: 0, minute: 0, second: 0, millisecond: 0 }),
+            duration("P0001-00-00T00:00")
+        );
+        assert_eq!(
+            Ok(Duration::YMDHMS { year: 0, month: 0, day: 0, hour: 1, minute: 30, second: 0, millisecond: 0 }),
+            duration("P00000000T013000")
+        );
+    }
+
+    #[test]
+    fn out_of_range_month_and_day_are_rejected() {
+        assert!(duration("P0000-13-00T00:00:00").is_err());
+        assert!(duration("P0000-00-32T00:00:00").is_err());
+    }
+}

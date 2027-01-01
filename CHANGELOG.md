@@ -3,6 +3,7 @@
 <!-- next-header -->
 
 ## [Unreleased](https://github.com/badboy/iso8601/compare/v0.6.13...main) - ReleaseDate
+* accept zero months and days in durations in the alternative format, like `P0000-00-01T00:00:00`
 
 ## [0.6.13](https://github.com/badboy/iso8601/compare/v0.6.12...v0.6.13) - 2026-12-29
 
