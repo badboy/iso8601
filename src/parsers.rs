@@ -378,15 +378,25 @@ fn duration_datetime_year(i: &[u8]) -> IResult<&[u8], u32> {
     take_n_digits(i, 4)
 }
 
+// MM, 00 - 12 (a duration can have zero months)
+fn duration_datetime_month(i: &[u8]) -> IResult<&[u8], u32> {
+    n_digit_in_range(i, 2, 0..=12)
+}
+
+// DD, 00 - 31 (a duration can have zero days)
+fn duration_datetime_day(i: &[u8]) -> IResult<&[u8], u32> {
+    n_digit_in_range(i, 2, 0..=31)
+}
+
 fn duration_datetime(i: &[u8]) -> IResult<&[u8], Duration> {
     preceded(
         (tag("P"), not(sign)),
         (
             duration_datetime_year,
             opt(tag("-")),
-            date_month,
+            duration_datetime_month,
             opt(tag("-")),
-            date_day,
+            duration_datetime_day,
             tag("T"),
             parse_time,
         ),
